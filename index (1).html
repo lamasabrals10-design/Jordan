@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حكاية الأردن</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #6c3df4, #8b5cf6);
+      min-height: 100vh;
+      color: white;
+    }
+
+    .screen {
+      min-height: 100vh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .title {
+      font-size: clamp(2.2rem, 6vw, 4rem);
+      font-weight: 800;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2vw, 1.4rem);
+      color: #f3e8ff;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 34px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.18);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(.99);
+    }
+
+    .btn-start {
+      background: #fbbf24;
+      color: #4c1d95;
+    }
+
+    .btn-spin {
+      background: #22c55e;
+      color: white;
+    }
+
+    .btn-home {
+      background: #ec4899;
+      color: white;
+    }
+
+    .btn-close {
+      background: #6c3df4;
+      color: white;
+    }
+
+    .game-wrap {
+      width: min(1100px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .top-info {
+      text-align: center;
+    }
+
+    .top-info h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+    }
+
+    .top-info p {
+      margin: 0;
+      color: #ede9fe;
+      font-weight: 700;
+    }
+
+    .wheel-card {
+      width: 100%;
+      background: #f8f5ff;
+      border-radius: 32px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.18);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(760px, 100%);
+      background: white;
+      color: #2e1065;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0,0,0,.25);
+      animation: pop .2s ease;
+    }
+
+    @keyframes pop {
+      from {
+        transform: scale(.92);
+        opacity: .4;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .modal-top {
+      height: 12px;
+      background: #6c3df4;
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .picked-name {
+      text-align: center;
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .question-box {
+      background: #f3f0ff;
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+      font-size: clamp(1.05rem, 2.5vw, 1.4rem);
+      font-weight: 800;
+      line-height: 1.8;
+      margin-bottom: 18px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .option {
+      border: none;
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.7;
+      min-height: 78px;
+    }
+
+    .option:nth-child(1) { background: #ffedd5; color: #9a3412; }
+    .option:nth-child(2) { background: #dcfce7; color: #166534; }
+    .option:nth-child(3) { background: #dbeafe; color: #1d4ed8; }
+    .option:nth-child(4) { background: #fce7f3; color: #be185d; }
+
+    .result {
+      text-align: center;
+      font-weight: 800;
+      min-height: 52px;
+      margin: 16px 0 10px;
+      font-size: 1.15rem;
+      line-height: 1.8;
+    }
+
+    .close-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .options {
+        grid-template-columns: 1fr;
+      }
+
+      .wheel-card {
+        padding: 8px;
+        border-radius: 24px;
+      }
+
+      .modal-body {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <section id="homeScreen" class="screen active">
+    <div class="title">حكاية الأردن</div>
+    <div class="subtitle">لعبة عجلة تفاعلية لأسئلة تاريخ الأردن - الصف العاشر</div>
+    <button class="btn btn-start" onclick="startGame()">ابدأ</button>
+  </section>
+
+  <section id="gameScreen" class="screen">
+    <div class="game-wrap">
+      <div class="top-info">
+        <h2>اختاري الاسم بالعجلة</h2>
+        <p id="remainingText">الأسماء المتبقية: 20</p>
+      </div>
+
+      <div class="wheel-card">
+        <canvas id="wheelCanvas" width="900" height="540"></canvas>
+      </div>
+
+      <div class="controls">
+        <button id="spinBtn" class="btn btn-spin" onclick="spinWheel()">تحريك</button>
+        <button class="btn btn-home" onclick="goHome()">الرئيسية</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="questionModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-top"></div>
+      <div class="modal-body">
+        <div id="pickedName" class="picked-name"></div>
+        <div id="questionText" class="question-box"></div>
+        <div id="optionsBox" class="options"></div>
+        <div id="resultText" class="result"></div>
+        <div class="close-row">
+          <button class="btn btn-close" onclick="closeModal()">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const allData = [
+      {
+        name: "لجين",
+        question: "المدة الزمنية للحياة الاقتصادية في الأردن بين عامي",
+        options: ["1921 - 1950", "1920 - 1953", "1900 - 1925", "1955 - 1960"],
+        correct: "1921 - 1950"
+      },
+      {
+        name: "أريج",
+        question: "واحدة من الآتي لا تعد من التحديات التي واجهت الزراعة الأردنية",
+        options: [
+          "استخدام الأساليب الزراعية البدائية وتدني الخدمات البيطرية",
+          "اعتماد الزراعة على مياه الأمطار غير المنتظمة",
+          "انتشار الآفات والأمراض الزراعية",
+          "مؤسسة الإقراض الزراعي"
+        ],
+        correct: "مؤسسة الإقراض الزراعي"
+      },
+      {
+        name: "رغد",
+        question: "متى تم إنشاء أول مصرف زراعي؟",
+        options: ["1921م", "1924م", "1922م", "1920م"],
+        correct: "1922م"
+      },
+      {
+        name: "سلمى",
+        question: "ممن تألفت قوات الدرك؟",
+        options: ["كادر البلديات", "الفرسان والهجانة", "الكتائب والهجانة", "المدن والأرياف"],
+        correct: "الفرسان والهجانة"
+      },
+      {
+        name: "فاتن",
+        question: "كم تبلغ نسبة الأراضي الصالحة للزراعة في البلاد في عهد الإمارة؟",
+        options: ["15%", "50%", "10%", "71%"],
+        correct: "10%"
+      },
+      {
+        name: "ليان",
+        question: "كانت العاصمة عمان محطة انتظار للتجار من الأقطار العربية المجاورة ما عدا",
+        options: ["سوريا", "العراق", "فلسطين", "لبنان"],
+        correct: "العراق"
+      },
+      {
+        name: "فاطمة",
+        question: "كانت تشكل مصدراً رئيسياً لغذاء معظم المواطنين الأردنيين وتوفر لهم مواد مهمة",
+        options: ["الخضروات", "الحبوب", "الفواكه", "الملابس"],
+        correct: "الحبوب"
+      },
+      {
+        name: "تالا",
+        question: "وفر الجيش العربي لمنتسبيه وعائلاتهم والعموم الأردنيين خدمات طبية متميزة",
+        options: [
+          "عن طريق مديرية الخدمات الطبية الملكية",
+          "عن طريق المكرمة",
+          "عن طريق سلاح الهندسة الملكي",
+          "عن طريق المشاريع الثانوية والخدمة"
+        ],
+        correct: "عن طريق مديرية الخدمات الطبية الملكية"
+      },
+      {
+        name: "غزل",
+        question: "رمز للخير والعطاء السماوي",
+        options: ["السنبلتان", "السيفان", "التاج الملكي", "عبارة الجيش العربي"],
+        correct: "السنبلتان"
+      },
+      {
+        name: "نوال",
+        question: "كانت بدايات عمل الدفاع المدني",
+        options: ["عهد المعز", "عهد أبو الدستور", "عهد الباني", "عهد الإمارة"],
+        correct: "عهد الإمارة"
+      },
+      {
+        name: "زين",
+        question: "تعد الأغوار الأردنية وقرى الهضبة الممتدة من سهول إربد شمالاً إلى جبال الشراة أهم مناطق زراعة الحبوب والخضروات الرئيسية في الأردن",
+        options: ["جنوباً", "شرقاً", "غرباً", "شمالاً"],
+        correct: "جنوباً"
+      },
+      {
+        name: "ريماس",
+        question: "متى صدر قانون خدمة العلم والخدمة الاحتياطية وعلى ماذا نص؟",
+        options: [
+          "1991م على التحاق الذكور من بلغ سن التاسعة عشر في التدريب المهني",
+          "1976م لتعزيز دور الذكور في القوات المسلحة",
+          "1995م لتقديم المساعدات الإنسانية",
+          "1976م ألحق الذكور من بلغ سن الثامنة عشر في تدريب العسكري"
+        ],
+        correct: "1976م ألحق الذكور من بلغ سن الثامنة عشر في تدريب العسكري"
+      },
+      {
+        name: "ندى",
+        question: "كانت الصناعة في عهد الإمارة",
+        options: ["بسيطة وحديثة", "حديثة وصعبة", "تقليدية وبسيطة", "تقليدية وحديثة"],
+        correct: "تقليدية وبسيطة"
+      },
+      {
+        name: "روسينا",
+        question: "من الآتي لا يعد من شعار الجيش العربي الأردني؟",
+        options: ["السنبلتان", "التاج الملكي", "عبارة وقل جاء الحق", "السيفان"],
+        correct: "عبارة وقل جاء الحق"
+      },
+      {
+        name: "جنى",
+        question: "صمم الملك عبد الله بن الحسين الأول على إنشاء",
+        options: ["قوة الهجانة", "قوة الكتائب", "قوة عسكرية حديثة", "قوة الدرك"],
+        correct: "قوة عسكرية حديثة"
+      },
+      {
+        name: "لميس",
+        question: "على رأس هذه الصادرات التي كانت تصدرها الأردن هم",
+        options: ["قمح والشعير وذرة", "قمح والشاي وقهوة", "سكر وأرز وشاي", "قمح وشعير وعدس"],
+        correct: "قمح وشعير وعدس"
+      },
+      {
+        name: "بتول",
+        question: "شهد الجيش العربي تطوراً كبيراً بين عامي 1947 - 1951 في",
+        options: [
+          "تشكيلات عسكرية حديثة",
+          "تعريب قيادة الجيش العربي",
+          "إعادة تنظيم الجيش العربي",
+          "تعزيز قدرته القتالية للقوات المسلحة"
+        ],
+        correct: "تشكيلات عسكرية حديثة"
+      },
+      {
+        name: "لوسين",
+        question: "شارك الجيش العربي الأردني بتقديم المساعدات الإنسانية على المستويين",
+        options: ["الإقليمي والعسكري", "دولي وعسكري", "الإقليمي الدولي", "دولي وإنسانية"],
+        correct: "الإقليمي الدولي"
+      },
+      {
+        name: "رَيّان",
+        question: "واحدة من الآتي تعد من مهام الأمن العام",
+        options: [
+          "حماية الأمن الوطني الأردني",
+          "التأكد من توافر متطلبات الوقاية لمحلات التجارية والمهن الصناعية",
+          "تنفيذ القوانين والأنظمة والأوامر الرسمية",
+          "توفير البيئة الآمنة للمواطنين والسائح والضيوف في المملكة"
+        ],
+        correct: "تنفيذ القوانين والأنظمة والأوامر الرسمية"
+      },
+      {
+        name: "ندى محمد",
+        question: "أُنشئت أول وزارة مستقلة للصناعة والتجارة في الأردن",
+        options: ["1950", "1932", "1952", "1933"],
+        correct: "1952"
+      }
+    ];
+
+    let items = allData.map(item => ({ ...item }));
+    let currentAngle = 0;
+    let spinSpeed = 0;
+    let spinning = false;
+    let selectedItem = null;
+
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const colors = ["#ff6b6b", "#ffd93d", "#6bcB77", "#4d96ff", "#b983ff", "#ff8fab", "#00c2a8", "#ff924c"];
+
+    function startGame() {
+      document.getElementById("homeScreen").classList.remove("active");
+      document.getElementById("gameScreen").classList.add("active");
+      updateRemaining();
+      drawWheel();
+    }
+
+    function goHome() {
+      document.getElementById("gameScreen").classList.remove("active");
+      document.getElementById("homeScreen").classList.add("active");
+    }
+
+    function updateRemaining() {
+      document.getElementById("remainingText").textContent = `الأسماء المتبقية: ${items.length}`;
+    }
+
+    function drawWheel() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = 270;
+      const r = 210;
+
+      if (!items.length) {
+        ctx.fillStyle = "#2d1b69";
+        ctx.font = "bold 42px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("انتهت جميع الأسماء 🎉", cx, cy);
+        return;
+      }
+
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r - 54);
+      ctx.lineTo(cx - 22, cy - r - 12);
+      ctx.lineTo(cx + 22, cy - r - 12);
+      ctx.closePath();
+      ctx.fill();
+
+      const arc = (Math.PI * 2) / items.length;
+
+      for (let i = 0; i < items.length; i++) {
+        const start = (currentAngle * Math.PI / 180) + (i * arc);
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "white";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px Arial";
+        ctx.fillText(items[i].name, r * 0.65, 6);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#ddd6fe";
+      ctx.stroke();
+      ctx.fillStyle = "#2d1b69";
+      ctx.textAlign = "center";
+      ctx.font = "bold 18px Arial";
+      ctx.fillText("دوران", cx, cy + 6);
+    }
+
+    function spinWheel() {
+      if (spinning || !items.length) return;
+
+      spinning = true;
+      const spinBtn = document.getElementById("spinBtn");
+      spinBtn.disabled = true;
+      spinBtn.style.opacity = ".7";
+
+      spinSpeed = 24 + Math.random() * 12;
+      animateSpin();
+    }
+
+    function animateSpin() {
+      if (spinSpeed > 0.35) {
+        currentAngle = (currentAngle + spinSpeed) % 360;
+        spinSpeed *= 0.975;
+        drawWheel();
+        requestAnimationFrame(animateSpin);
+      } else {
+        spinning = false;
+        const spinBtn = document.getElementById("spinBtn");
+        spinBtn.disabled = false;
+        spinBtn.style.opacity = "1";
+        pickSelectedItem();
+      }
+    }
+
+    function pickSelectedItem() {
+      if (!items.length) return;
+
+      const slice = 360 / items.length;
+      const pointerAngle = 270;
+      const relative = (pointerAngle - currentAngle + 360) % 360;
+      const index = Math.floor(relative / slice) % items.length;
+
+      selectedItem = items[index];
+      showQuestion(selectedItem);
+    }
+
+    function showQuestion(item) {
+      document.getElementById("pickedName").textContent = `الاختيار هو: ${item.name}`;
+      document.getElementById("questionText").textContent = item.question;
+      document.getElementById("resultText").textContent = "";
+
+      const optionsBox = document.getElementById("optionsBox");
+      optionsBox.innerHTML = "";
+
+      item.options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = option;
+        btn.onclick = () => answerQuestion(option, item);
+        optionsBox.appendChild(btn);
+      });
+
+      document.getElementById("questionModal").classList.add("show");
+    }
+
+    function answerQuestion(selectedOption, item) {
+      const result = document.getElementById("resultText");
+      const allBtns = [...document.querySelectorAll(".option")];
+      allBtns.forEach(btn => btn.disabled = true);
+
+      if (selectedOption === item.correct) {
+        result.style.color = "#16a34a";
+        result.textContent = "إجابة صحيحة 🎉";
+      } else {
+        result.style.color = "#dc2626";
+        result.textContent = `إجابة خاطئة ❌ - الإجابة الصحيحة هي: ${item.correct}`;
+      }
+
+      items = items.filter(x => x.name !== item.name);
+      updateRemaining();
+      drawWheel();
+    }
+
+    function closeModal() {
+      document.getElementById("questionModal").classList.remove("show");
+
+      if (!items.length) {
+        setTimeout(() => {
+          alert("انتهت اللعبة 🎉");
+        }, 100);
+      }
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
